@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Load Ghidra's bundled protobuf in GDB's embedded Python and check the selected GDB before starting DOSBox-X.
+
 ## 0.3.0
 ### Changed
 

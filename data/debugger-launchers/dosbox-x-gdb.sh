@@ -30,7 +30,10 @@ BASE_CONF="$EXT_ROOT/data/dosbox-x-malware.conf"
 
 pypath_trace=$(ghidra-module-pypath "Debugger-rmi-trace")
 pypath_gdb=$(ghidra-module-pypath "Debugger-agent-gdb")
-export PYTHONPATH="$pypath_gdb:$pypath_trace:${PYTHONPATH:-}"
+pydist_trace=$(ghidra-module-pydist "Debugger-rmi-trace")
+protobuf_wheel=("$pydist_trace"/protobuf-*-py3-none-any.whl)
+unset PYTHONHOME
+export PYTHONPATH="$pypath_gdb:$pypath_trace:${protobuf_wheel[0]}"
 export SDL_VIDEODRIVER=dummy
 export SDL_AUDIODRIVER=dummy
 
@@ -41,6 +44,12 @@ fi
 if [[ -n "$OPT_HDD_IMAGE" && ! "$OPT_HDD_GEOMETRY" =~ ^[0-9]+,[0-9]+,[0-9]+,[0-9]+$ ]]; then
     echo "Hard-disk geometry must be size,sectors,heads,cylinders" >&2
     exit 2
+fi
+
+if ! "$OPT_GDB_PATH" -q -batch \
+    -ex "python import google.protobuf; import ghidratrace.trace_rmi_pb2; import ghidragdb; import gdb; gdb.execute('set architecture i8086')"; then
+    echo "GDB preflight failed for $OPT_GDB_PATH: embedded Python imports or i8086 architecture unavailable" >&2
+    exit 1
 fi
 
 dosbox_args=(-conf "$BASE_CONF")
