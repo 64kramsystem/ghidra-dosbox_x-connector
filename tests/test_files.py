@@ -17,8 +17,10 @@ def test_launcher_syntax() -> None:
 
 def test_debug_services_are_loopback_only() -> None:
     launcher = (ROOT / "data/debugger-launchers/dosbox-x-gdb.sh").read_text()
-    assert "target remote 127.0.0.1:" in launcher
+    support = (ROOT / "data/support/dosbox-x.py").read_text()
+    assert "target remote 127.0.0.1:" in support
     assert "0.0.0.0" not in launcher
+    assert "0.0.0.0" not in support
 
 
 def test_launcher_is_headless_and_supports_raw_hard_disks() -> None:

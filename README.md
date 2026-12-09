@@ -11,6 +11,7 @@ agent.
 
 - Ghidra 12.2 and JDK 25
 - GDB with embedded Python and the `i8086` architecture
+- `lsof` for identifying the launched guest's debug listeners
 - The [DOSBox-X remote-debug fork](https://github.com/64kramsystem/dosbox-x)
 
 ## Build DOSBox-X

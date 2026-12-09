@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify that the launched DOSBox-X owns both debug listeners before connecting. Start the Ghidra trace only after GDB has a target thread.
+
 ## 0.3.1
 ### Fixed
 

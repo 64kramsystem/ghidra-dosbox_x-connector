@@ -37,6 +37,15 @@ export PYTHONPATH="$pypath_gdb:$pypath_trace:${protobuf_wheel[0]}"
 export SDL_VIDEODRIVER=dummy
 export SDL_AUDIODRIVER=dummy
 
+if ! command -v lsof >/dev/null; then
+    echo "lsof is required to verify the DOSBox-X debug ports" >&2
+    exit 1
+fi
+if [[ "$DOSBOX_X_GDB_PORT" == "$DOSBOX_X_QMP_PORT" ]]; then
+    echo "DOSBox-X requires distinct GDB and QMP ports" >&2
+    exit 2
+fi
+
 if [[ -n "$OPT_BOOT_IMAGE" && -n "$OPT_HDD_IMAGE" ]]; then
     echo "Choose either a floppy boot image or a hard-disk image, not both" >&2
     exit 2
@@ -102,24 +111,24 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-# Probe readiness without leaving a helper process behind. The GDB server
-# accepts the short probe, observes its close, and is ready for GDB after the
-# additional delay.
+listening() {
+    lsof -nP -a -p "$dosbox_pid" -i4TCP@127.0.0.1:"$1" -sTCP:LISTEN -t >/dev/null
+}
+
 ready=false
 for _ in {1..100}; do
     if ! kill -0 "$dosbox_pid" 2>/dev/null; then
-        echo "DOSBox-X exited before opening its GDB port" >&2
+        echo "DOSBox-X exited before opening its debug ports" >&2
         exit 1
     fi
-    if (: >"/dev/tcp/127.0.0.1/$DOSBOX_X_GDB_PORT") 2>/dev/null; then
+    if listening "$DOSBOX_X_GDB_PORT" && listening "$DOSBOX_X_QMP_PORT"; then
         ready=true
-        sleep 0.1
         break
     fi
     sleep 0.1
 done
 if [[ "$ready" != true ]]; then
-    echo "DOSBox-X did not open GDB port $DOSBOX_X_GDB_PORT" >&2
+    echo "DOSBox-X did not own both debug listeners (GDB $DOSBOX_X_GDB_PORT, QMP $DOSBOX_X_QMP_PORT)" >&2
     exit 1
 fi
 
@@ -136,18 +145,12 @@ gdb_args=(
     -ex "set endian little"
     -ex "set ghidra-language x86:LE:16:Real Mode"
     -ex "set ghidra-compiler default"
-    -ex "source $EXT_ROOT/data/support/dosbox-x.py"
 )
 if [[ -n "$OPT_GDB_ARGS" ]]; then
     gdb_args+=($OPT_GDB_ARGS)
 fi
 gdb_args+=(
-    -ex "target remote 127.0.0.1:$DOSBOX_X_GDB_PORT"
-    -ex "ghidra trace connect '$GHIDRA_TRACE_RMI_ADDR'"
-    -ex "ghidra trace start"
-    -ex "ghidra trace sync-enable"
-    -ex "ghidra trace sync-synth-stopped"
-    -ex "set confirm on"
+    -ex "source $EXT_ROOT/data/support/dosbox-x.py"
 )
 
 "${gdb_args[@]}"
